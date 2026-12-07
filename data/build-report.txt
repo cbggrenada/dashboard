@@ -8,10 +8,10 @@ OK    CBG OEE (Availability and Utilization) Calculation- 2025.xlsx: OEE summary
 OK    PM_Compliance_Jan-Aug_2026.xlsx: PM compliance, 8 months (2026-01 to 2026-08)
 OK    Finished PM Compliance.xlsx: PM compliance, 4 months (2026-08 to 2026-11)
 OK    Production_Plan_Cases_2026.xlsx: Production plan, 12 months (2026-01 to 2026-12)
-OK    FTR Calculations 2026.xlsx: FTR summary, 12 months (2026-01 to 2026-12)
 OK    CBG OEE (Availability and Utilization) Calculation- 2026.xlsx: OEE summary, 12 months (2026-01 to 2026-12)
+OK    FTR Calculations 2026.xlsx: FTR summary, 12 months (2026-01 to 2026-12)
 OK    Gross_Efficiency_2025.xlsx: Gross Efficiency, 241 days (2025-01-02 to 2025-12-31)
-OK    Gross_Efficiency_2026.xlsx: Gross Efficiency, 214 days (2026-01-02 to 2026-12-02)
+OK    Gross_Efficiency_2026.xlsx: Gross Efficiency, 217 days (2026-01-02 to 2026-12-07)
 OK    February_25_Utilities_Tracking.xlsx: Utilities Tracking, 28 days (2025-02-01 to 2025-02-28)
 OK    March_25_Utilities_Tracking.xlsx: Utilities Tracking, 31 days (2025-03-01 to 2025-03-31)
 NOTE  March_25_Utilities_Tracking.xlsx: the production hl columns on the Utility Analysis sheet are empty, so production hl comes from the PROD.FIG. sheet.
@@ -63,7 +63,7 @@ OK    September_26_Daily_Process_Report_2026.xlsx: Daily Process Report, 18 days
 OK    September'26 Daily Process Report 2026.xlsx: Daily Process Report, 22 days (2026-09-01 to 2026-09-30)
 OK    October'26 Daily Process Report 2026.xlsx: Daily Process Report, 16 days (2026-10-01 to 2026-10-30)
 OK    November'26 Daily Process Report 2026.xlsx: Daily Process Report, 20 days (2026-11-02 to 2026-11-30)
-OK    December'26 Daily Process Report 2026.xlsx: Daily Process Report, 4 days (2026-12-01 to 2026-12-18)
+OK    December'26 Daily Process Report 2026.xlsx: Daily Process Report, 5 days (2026-12-01 to 2026-12-18)
 OK    January_2025.xls: Monthly process loss (volume), 1 month (2025-01 to 2025-01)
 OK    February_2025.xls: Monthly process loss (volume), 1 month (2025-02 to 2025-02)
 OK    March_2025.xls: Monthly process loss (volume), 1 month (2025-03 to 2025-03)
@@ -89,6 +89,5 @@ OK    October_2026.xls: Monthly process loss (volume), 1 month (2026-10 to 2026-
 OK    November_2026.xls: Monthly process loss (volume), 1 month (2026-11 to 2026-11)
 OK    December_2026.xls: Monthly process loss (volume), 1 month (2026-12 to 2026-12)
 NOTE  February_25_Utilities_Tracking.xlsx: no production hl in this file (Utility Analysis and PROD.FIG. are empty), so the utility ratios use the bottled hl from the Gross Efficiency file (8,713 hl over 19 days).
-NOTE  FTR Calculations 2026.xlsx: 2026-12 taken from the average of the area FTRs that have a figure (the Summary Report MTD cell is blank or shows an error).
 NOTE  CBG OEE (Availability and Utilization) Calculation- 2026.xlsx: 2026-12 taken from the OEE on that month's own sheet (the Summary sheet's cell is blank).
 NOTE  FTR Calculations 2025.xlsx: no FTR figure for 2025-12 yet (the month's overall FTR cell is empty or shows an error), so the dashboard shows FTR up to 2025-09.
