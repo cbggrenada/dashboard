@@ -866,6 +866,7 @@ body::before{background:
   <div class="bar">
     <div class="seg" id="mode" role="group" aria-label="View"><button data-m="ytd">YTD</button><button data-m="month">Month</button><button data-m="date">Date</button></div>
     <div class="ms" id="ms-year"></div>
+    <div class="ms" id="ms-ytdto"></div>
     <div class="ms" id="ms-month"></div>
     <div class="ms" id="ms-date"></div>
     <label class="chk"><input type="checkbox" id="excl"> Exclude anomalies</label>
@@ -906,7 +907,7 @@ const FIELDS=[
 ];
 
 /* ============ state ============ */
-const S={mode:'ytd',year:null,month:null,date:null,years:[],months:[],dates:[],excl:false,stf:'all',stsort:false,cmp:'auto',cmpSel:null};
+const S={mode:'ytd',ytdTo:null,year:null,month:null,date:null,years:[],months:[],dates:[],excl:false,stf:'all',stsort:false,cmp:'auto',cmpSel:null};
 // target status: on target, near target (missing it by no more than NEAR_PCT % of the target) or off target
 const NEAR_PCT=5;
 const ST_LABEL={good:'On target',warn:'Near target',bad:'Off target'};
@@ -1058,8 +1059,11 @@ function cpxDefaults(by){
   return o.length<2?[last]:[o.includes(ly)?ly:o[o.length-2],last];
 }
 // like-for-like: when the latest period is still running, cut the others to the same point
+// the month-day a YTD view ends on when it stops before the latest data (YTD May = 05-31), else null
+function ytdCut(){if(S.mode!=='ytd'||S.ytdTo==null)return null;const y=S.years[S.years.length-1],l=selRecs().pop();
+  if(!l||!RECS.some(r=>r.y===y&&r.ds>l.ds))return null;return `${pad(S.ytdTo+1)}-${pad(new Date(y,S.ytdTo+1,0).getDate())}`}
 function cpxCut(by,sel){
-  if(!CMP.same||by==='date'||!RECS.length)return null;const lastRec=RECS[RECS.length-1];
+  if(!CMP.same||by==='date'||!RECS.length)return null;if(by==='year'&&CMP.fixCut)return CMP.fixCut;const lastRec=RECS[RECS.length-1];
   if(by==='year'){const y=Math.max(...sel.map(Number));if(y!==lastRec.y)return null;return lastRec.ds.slice(5)}
   return sel.includes(mid(lastRec))?lastRec.d:null;
 }
@@ -1097,6 +1101,7 @@ function cpxPresets(){
 }
 // open with what the dashboard is showing: a month against the month before, a date against the day before
 function cpxFromView(){
+  if(S.mode==='ytd'&&ytdCut()){const y=S.years[S.years.length-1],ys=uniq(RECS.map(r=>r.y));if(ys.includes(y-1))return {by:'year',sel:[String(y-1),String(y)],same:true,cut:ytdCut()}}
   const ms=uniq(RECS.map(mid)),ds=uniq(RECS.map(r=>r.ds));
   if(S.mode==='month'&&S.months.length===1){const i=ms.indexOf(S.months[0]);if(i>0)return {by:'month',sel:[ms[i-1],ms[i]],same:true}}
   if(S.mode==='date'&&S.dates.length===1){const i=ds.indexOf(S.dates[0]);if(i>0)return {by:'date',sel:[ds[i-1],ds[i]],same:false}}
@@ -1106,7 +1111,7 @@ function cpxFromView(){
 function openCompareSheet(start){
   if(!RECS.length){toast('No data has been uploaded yet.');return}
   const d=document.getElementById('cmpDlg'),v=start||cpxFromView();
-  CMP.by=v.by;CMP.sel=[...v.sel];CMP.same=true;
+  CMP.by=v.by;CMP.sel=[...v.sel];CMP.same=true;CMP.fixCut=v.cut||null;
   renderCompare();if(!d.open)d.showModal();
 }
 const openCompare=()=>openCompareSheet();
@@ -1115,7 +1120,7 @@ function renderCompare(){
   CMP.sel=CMP.sel.filter(v=>opts.some(o=>o.v===v));if(!CMP.sel.length)CMP.sel=cpxDefaults(by);
   const cut=cpxCut(by,CMP.sel),lastRec=RECS[RECS.length-1],lastDs=lastRec?lastRec.ds:'';
   // a period cut short (like for like) can't use whole-month official figures
-  const P=CMP.sel.map(v=>{const p=cpxPeriod(by,v,cut);p.partial=!!cut&&!p.recs.some(r=>r.ds===lastDs)&&p.recs.length>0;p.a=agg(p.recs,false,p.kind,{partial:p.partial});return p});
+  const P=CMP.sel.map(v=>{const p=cpxPeriod(by,v,cut);p.partial=!!cut&&!(by==='year'&&CMP.fixCut===cut)&&!p.recs.some(r=>r.ds===lastDs)&&p.recs.length>0;p.a=agg(p.recs,false,p.kind,{partial:p.partial});return p});
   const unit=by==='year'?'year':by==='month'?'month':'date';
   const optHtml=sel=>{let h='',g=null;for(const o of opts){if(o.g!==g){if(g!==null)h+='</optgroup>';if(o.g)h+=`<optgroup label="${esc(o.g)}">`;g=o.g}h+=`<option value="${o.v}" ${o.v===sel?'selected':''}>${esc(o.l)}</option>`}return h+(g?'</optgroup>':'')};
   const seg=['year','month','date'].map(b=>`<button type="button" data-cby="${b}" aria-pressed="${by===b}">${b==='year'?'Years':b==='month'?'Months':'Dates'}</button>`).join('');
@@ -1123,7 +1128,7 @@ function renderCompare(){
   const canAdd=CMP.sel.length<MAX&&opts.length>CMP.sel.length;
   // when the latest period is still running, a switch keeps the comparison like for like (on by default)
   const lr=RECS[RECS.length-1],running=by!=='date'&&lr&&CMP.sel.some(v=>by==='year'?+v===lr.y:v===mid(lr));
-  const swTxt=by==='year'?`Same part of each year (to ${lr?lr.d+' '+MONTHS[lr.m]:''})`:`Same days of each month (1–${lr?lr.d:''})`;
+  const fc=by==='year'&&CMP.fixCut,swTxt=by==='year'?`Same part of each year (to ${fc?+fc.slice(3)+' '+MONTHS[+fc.slice(0,2)-1]:lr?lr.d+' '+MONTHS[lr.m]:''})`:`Same days of each month (1–${lr?lr.d:''})`;
   const sw=running&&CMP.sel.length>1?`<label class="sh-sw"><input type="checkbox" role="switch" id="cSame" ${CMP.same?'checked':''}><i aria-hidden="true"></i>${esc(swTxt)}</label>`:'';
   const presets=cpxPresets(),isOn=x=>x.by===by&&x.sel.length===CMP.sel.length&&x.sel.every((v,i)=>v===CMP.sel[i]);
   const chips=presets.map((x,i)=>`<button type="button" class="sh-chip" data-pre="${i}" aria-pressed="${isOn(x)}">${esc(x.l)}</button>`).join('');
@@ -1208,7 +1213,7 @@ function compareFromChoice(v){
   else if(S.mode==='month'){by='month';a=S.months[S.months.length-1];const i=ms.indexOf(a);b=v==='ly'?shiftY(a,-1):(i>0?ms[i-1]:ms.filter(x=>x!==a).pop())}
   else{by='date';a=S.dates[S.dates.length-1];const i=ds.indexOf(a);b=v==='ly'?shiftY(a,-1):(i>0?ds[i-1]:ds.filter(x=>x!==a).pop())}
   if(!a||!b)return;
-  openCompareSheet({by,sel:[b,a]});
+  openCompareSheet({by,sel:[b,a],cut:by==='year'?ytdCut():null});
 }
 
 
@@ -1331,10 +1336,11 @@ function syncSelection(){
   S.years=S.years.slice(-1);S.months=S.months.slice(-1);S.dates=S.dates.slice(-1);
   // the latest selected item anchors targets and labels
   const anchor=S.mode==='month'&&S.months.length?S.months[S.months.length-1]:S.mode==='date'&&S.dates.length?S.dates[S.dates.length-1]:null;
-  if(anchor){S.year=+anchor.slice(0,4);S.month=+anchor.slice(5,7)-1}else{S.year=S.years[S.years.length-1];const l=RECS.filter(r=>r.y===S.year).pop();S.month=l?l.m:null}
+  if(anchor){S.year=+anchor.slice(0,4);S.month=+anchor.slice(5,7)-1}else{S.year=S.years[S.years.length-1];const l=RECS.filter(r=>r.y===S.year&&(S.ytdTo==null||r.m<=S.ytdTo)).pop();S.month=l?l.m:null}
   S.date=S.dates[S.dates.length-1]||null;
 }
-const selRecs=()=>S.mode==='ytd'?RECS.filter(r=>S.years.includes(r.y)):S.mode==='month'?RECS.filter(r=>S.months.includes(mid(r))):RECS.filter(r=>S.dates.includes(r.ds));
+// YTD runs from 1 Jan to the end of the chosen month (S.ytdTo, 0-11), or to the latest data when none is chosen
+const selRecs=()=>S.mode==='ytd'?RECS.filter(r=>S.years.includes(r.y)&&(S.ytdTo==null||r.m<=S.ytdTo)):S.mode==='month'?RECS.filter(r=>S.months.includes(mid(r))):RECS.filter(r=>S.dates.includes(r.ds));
 const multiYear=()=>new Set(selRecs().map(r=>r.y)).size>1;
 const monLabel=id=>{const m=+id.slice(5)-1;return multiYear()?`${MONTHS[m]} ${id.slice(2,4)}`:MONTHS[m]};
 function listText(items,fmt,many){return items.length<=3?items.map(fmt).join(', '):`${items.length} ${many}`}
@@ -1418,7 +1424,7 @@ function compareTable(a,p){
 function monthDoc(y,m){return MONTHS_DATA[`${y}-${pad(m+1)}`]}
 function fileTarget(k){
   // latest month (up to the selected period) whose uploaded files carried this target
-  const upto=S.mode==='ytd'?11:(S.month??11);
+  const upto=S.month??11;
   for(let m=upto;m>=0;m--){const d=monthDoc(S.year,m);if(d&&d.targets&&d.targets[k]!=null)return d.targets[k]}
   return null;
 }
@@ -1458,10 +1464,11 @@ function planTile(){
   const y=S.mode==='ytd'?S.years[S.years.length-1]:+(S.mode==='month'?S.months[0]:S.dates[0]||'').slice(0,4);
   if(!y)return '';const M=planMonths(y);if(!M.some(x=>x.plan))return '';
   const selId=S.mode==='month'?S.months[0]:S.mode==='date'&&S.dates[0]?S.dates[0].slice(0,7):null;
-  const use=selId?M.filter(x=>x.id===selId&&x.plan&&x.act!=null):M.filter(x=>x.plan&&x.act!=null);
+  const ytdTo=S.mode==='ytd'&&S.ytdTo!=null?S.ytdTo:11;
+  const use=selId?M.filter(x=>x.id===selId&&x.plan&&x.act!=null):M.filter(x=>x.plan&&x.act!=null&&x.m<=ytdTo);
   const act=use.reduce((t,x)=>t+x.act,0),due=use.reduce((t,x)=>t+x.due,0),run=use.find(x=>x.running);
   const pc=due?act/due*100:null,st=due?stOf(act,due,true):'',yearPlan=M.reduce((t,x)=>t+(x.plan||0),0),yearAct=M.reduce((t,x)=>t+(x.act||0),0);
-  const what=selId?`${MONTHS_L[+selId.slice(5)-1]} ${y}`:`${y} to date`;
+  const what=selId?`${MONTHS_L[+selId.slice(5)-1]} ${y}`:ytdTo<11&&M.some(x=>x.act!=null&&x.m>ytdTo)?`YTD ${MONTHS_L[ytdTo]} ${y}`:`${y} to date`;
   const foot=`Cases produced against the Production plan Org. sheet, ${what}${run?` · ${MONTHS[run.m]} plan prorated to day ${run.upto}`:''}`;
   const max=Math.max(...M.map(x=>Math.max(x.plan||0,x.act||0)),1);
   const bars=M.map(x=>{const s=x.act!=null&&x.due?stOf(x.act,x.due,true):'',h=v=>Math.round(v/max*100);
@@ -1633,6 +1640,10 @@ function renderControls(){
   msBox('year','Year',listText(S.years,String,'years'),
     ys.map(y=>`<label class="mso"><input type="radio" name="opt-year" data-opt="year" value="${y}" ${S.years.includes(y)?'checked':''}>${y}${hasY(y)?'':' <em>no data yet</em>'}</label>`).join(''),true);
   const inY=RECS.filter(r=>S.years.includes(r.y)),mAvail=uniq(inY.map(mid)),mY=S.years.length>1;
+  const yM=[...new Set(inY.map(r=>r.m))].sort((a,b)=>a-b),latestM=yM.length?yM[yM.length-1]:null;
+  msBox('ytdto','Up to',S.ytdTo==null||S.ytdTo>=latestM?`Latest${latestM!=null?` (${MONTHS_L[latestM]})`:''}`:`End of ${MONTHS_L[S.ytdTo]}`,
+    `<label class="mso"><input type="radio" name="opt-ytdto" data-opt="ytdto" value="latest" ${S.ytdTo==null?'checked':''}>Latest data${latestM!=null?` <em>${MONTHS_L[latestM]}</em>`:''}</label>`+
+    [...yM].reverse().map(m=>`<label class="mso"><input type="radio" name="opt-ytdto" data-opt="ytdto" value="${m}" ${S.ytdTo===m?'checked':''}>YTD ${MONTHS_L[m]}</label>`).join(''),S.mode==='ytd');
   const mName=id=>`${MONTHS_L[+id.slice(5)-1]}${mY?' '+id.slice(0,4):''}`;
   msBox('month','Month',!S.months.length?'None':S.months.length===1?mName(S.months[0]):listText(S.months,id=>MONTHS[+id.slice(5)-1]+(mY?' '+id.slice(2,4):''),'months'),
     mAvail.map(id=>`<label class="mso"><input type="radio" name="opt-month" data-opt="month" value="${id}" ${S.months.includes(id)?'checked':''}>${mName(id)}</label>`).join('')||'<p class="msn">No data in the selected years.</p>',S.mode==='month');
@@ -1679,7 +1690,7 @@ function drawCharts(g){
   lossChart('ch_brew','brew','Brewing loss');
   // OEE and FTR: monthly MTD bars and YTD line for the selected year
   const selYears=S.mode==='ytd'?S.years:uniq(PER.cur.recs.map(r=>r.y));
-  const mids=Object.keys(MONTHS_DATA).filter(id=>selYears.includes(+id.slice(0,4))&&MONTHS_DATA[id].kpi).sort();
+  const mids=Object.keys(MONTHS_DATA).filter(id=>selYears.includes(+id.slice(0,4))&&MONTHS_DATA[id].kpi&&(S.mode!=='ytd'||S.ytdTo==null||+id.slice(5)-1<=S.ytdTo)).sort();
   const hlM=S.mode==='ytd'?[]:uniq(PER.cur.recs.map(mid));const ML=mids.map(id=>selYears.length>1?`${MONTHS[+id.slice(5)-1]} ${id.slice(2,4)}`:MONTHS[+id.slice(5)-1]);
   const kpiChart=(id,k,label)=>{const t=target(k),mt=mids.map(m=>MONTHS_DATA[m].kpi[k+'Mtd']??null),yt=mids.map(m=>MONTHS_DATA[m].kpi[k+'Ytd']??null);
     mk(id,{data:{labels:ML,datasets:[
@@ -1729,9 +1740,9 @@ function rptPeriod(o){
   const shiftYear=ds=>`${+ds.slice(0,4)-1}${ds.slice(4)}`;
   let P;
   if(o.kind==='ytd'){
-    const y=+o.year,recs=RECS.filter(r=>r.y===y);if(!recs.length)return null;
+    const y=+o.year,to=o.ytdTo===''||o.ytdTo==null?11:+o.ytdTo,recs=RECS.filter(r=>r.y===y&&r.m<=to);if(!recs.length)return null;
     const end=recs[recs.length-1].ds;
-    P={recs,label:`Year to date ${y}`,sub:`1 Jan to ${fdate(end)}`,grain:'month',start:`${y}-01-01`,end,y,m:recs[recs.length-1].m,ytd:true};
+    P={recs,label:to<11&&RECS.some(r=>r.y===y&&r.m>to)?`YTD ${MONTHS_L[to]} ${y}`:`Year to date ${y}`,sub:`1 Jan to ${fdate(end)}`,grain:'month',start:`${y}-01-01`,end,y,m:recs[recs.length-1].m,ytd:true};
     const ly=byDay(shiftYear(P.start),shiftYear(end));
     P.prev=ly.length?{recs:ly,label:`YTD ${y-1}`}:null;
   }else if(o.kind==='month'){
@@ -1999,6 +2010,7 @@ function showReportDialog(){
     <div class="frow">
       <label>Period<select id="rKind"><option value="ytd">Year to date</option><option value="month">Month</option><option value="day">Single date</option><option value="range">Custom date range</option></select></label>
       <label id="rYearL">Year<select id="rYear">${years.map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('')}</select></label>
+      <label id="rYtdL">Up to<select id="rYtd"><option value="">Latest data</option>${MONTHS_L.map((n,i)=>`<option value="${i}" ${S.mode==='ytd'&&S.ytdTo===i?'selected':''}>End of ${n}</option>`).join('')}</select></label>
       <label id="rMonthL">Month<select id="rMonth">${months.map(m=>`<option value="${m}" ${m===curMonth?'selected':''}>${MONTHS_L[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select></label>
       <label id="rDateL">Date<input type="date" id="rDate" value="${S.date||RECS[RECS.length-1].ds}" min="${RECS[0].ds}" max="${RECS[RECS.length-1].ds}"></label>
       <label id="rFromL">From<input type="date" id="rFrom" value="${pf.from||RECS[0].ds}" min="${RECS[0].ds}" max="${RECS[RECS.length-1].ds}"></label>
@@ -2018,7 +2030,7 @@ function showReportDialog(){
   dlg.showModal();
   const $=s=>dlg.querySelector(s);
   $('#rKind').value=kind;$('#rCmp').value=pf.cmp||'prev';
-  const vis=()=>{const k=$('#rKind').value;$('#rYearL').hidden=k!=='ytd';$('#rMonthL').hidden=k!=='month';$('#rDateL').hidden=k!=='day';$('#rFromL').hidden=k!=='range';$('#rToL').hidden=k!=='range'};vis();
+  const vis=()=>{const k=$('#rKind').value;$('#rYearL').hidden=k!=='ytd';$('#rYtdL').hidden=k!=='ytd';$('#rMonthL').hidden=k!=='month';$('#rDateL').hidden=k!=='day';$('#rFromL').hidden=k!=='range';$('#rToL').hidden=k!=='range'};vis();
   $('#rKind').onchange=vis;
   dlg.querySelectorAll('input[name="rtype"]').forEach(r=>r.onchange=()=>{const t=RPT_TYPES[r.value];
     dlg.querySelectorAll('input[name="met"]').forEach(c=>c.checked=t.met.includes(c.value));
@@ -2026,7 +2038,7 @@ function showReportDialog(){
     $('#rTitle').value=t.l});
   $('[data-d="cancel"]').onclick=()=>dlg.close();
   $('[data-d="go"]').onclick=()=>{
-    const o={type:dlg.querySelector('input[name="rtype"]:checked').value,kind:$('#rKind').value,year:$('#rYear').value,month:$('#rMonth').value,date:$('#rDate').value,from:$('#rFrom').value,to:$('#rTo').value,cmp:$('#rCmp').value,
+    const o={type:dlg.querySelector('input[name="rtype"]:checked').value,kind:$('#rKind').value,year:$('#rYear').value,ytdTo:$('#rYtd').value,month:$('#rMonth').value,date:$('#rDate').value,from:$('#rFrom').value,to:$('#rTo').value,cmp:$('#rCmp').value,
       metrics:[...dlg.querySelectorAll('input[name="met"]:checked')].map(c=>c.value),sections:[...dlg.querySelectorAll('input[name="sec"]:checked')].map(c=>c.value),
       title:$('#rTitle').value.trim(),to_:$('#rTo_').value.trim(),by:$('#rBy').value.trim(),notes:$('#rNotes').value};
     o.charts=RPT_TYPES[o.type].charts;
@@ -2110,6 +2122,7 @@ document.addEventListener('change',e=>{
   if(o==='year')S.years=[+t.value];
   if(o==='month')S.months=[t.value];
   if(o==='date')S.dates=[t.value];
+  if(o==='ytdto')S.ytdTo=t.value==='latest'?null:+t.value;
   MS_OPEN=null;render();
 });
 let SHIFT=false;document.addEventListener('keydown',e=>{if(e.key==='Shift')SHIFT=true;if(e.key==='Escape'&&MS_OPEN){MS_OPEN=null;renderControls()}});
