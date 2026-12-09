@@ -38,7 +38,7 @@ OK    September_26_Utilities_Tracking.xlsx: Utilities Tracking, 30 days (2026-09
 OK    October_26_Utilities_Tracking.xlsx: Utilities Tracking, 31 days (2026-10-01 to 2026-10-31)
 NOTE  October_26_Utilities_Tracking.xlsx: the main boiler fuel meter ("Boilers tot." on the Entries sheet) shows no fuel on 27 days that the Auto Flame meter shows the boiler running, so this month's fuel comes from the Auto Flame meter (68,819 L, against 1,352 L on the main meter). Fill in the main meter readings and upload the file again to go back to the main meter.
 OK    November_26_Utilities_Tracking.xlsx: Utilities Tracking, 30 days (2026-11-01 to 2026-11-30)
-OK    December_26_Utilities_Tracking.xlsx: Utilities Tracking, 7 days (2026-12-01 to 2026-12-07)
+OK    December_26_Utilities_Tracking.xlsx: Utilities Tracking, 8 days (2026-12-01 to 2026-12-08)
 OK    January'25 Daily Process Report 2025.xlsx: Daily Process Report, 18 days (2025-01-02 to 2025-01-31)
 OK    February'25 Daily Process Report 2025.xlsx: Daily Process Report, 20 days (2025-02-03 to 2025-02-28)
 OK    March'25 Daily Process Report 2025.xlsx: Daily Process Report, 21 days (2025-03-03 to 2025-03-31)
@@ -63,7 +63,7 @@ OK    September_26_Daily_Process_Report_2026.xlsx: Daily Process Report, 18 days
 OK    September'26 Daily Process Report 2026.xlsx: Daily Process Report, 22 days (2026-09-01 to 2026-09-30)
 OK    October'26 Daily Process Report 2026.xlsx: Daily Process Report, 16 days (2026-10-01 to 2026-10-30)
 OK    November'26 Daily Process Report 2026.xlsx: Daily Process Report, 20 days (2026-11-02 to 2026-11-30)
-OK    December'26 Daily Process Report 2026.xlsx: Daily Process Report, 6 days (2026-12-01 to 2026-12-18)
+OK    December'26 Daily Process Report 2026.xlsx: Daily Process Report, 7 days (2026-12-01 to 2026-12-18)
 OK    January_2025.xls: Monthly process loss (volume), 1 month (2025-01 to 2025-01)
 OK    February_2025.xls: Monthly process loss (volume), 1 month (2025-02 to 2025-02)
 OK    March_2025.xls: Monthly process loss (volume), 1 month (2025-03 to 2025-03)
